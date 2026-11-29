@@ -10,9 +10,8 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.hasProgressBarRangeInfo
-import androidx.compose.ui.test.hasSetProgressAction
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -80,7 +79,7 @@ class TestScreenContentTest {
         var reported = -1
         show(TestScreenState(percent = 50), TestScreenCallbacks(onPercentChange = { reported = it }))
 
-        compose.onNode(hasSetProgressAction())
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
             .performSemanticsAction(SemanticsActions.SetProgress) { it(74.6f) }
 
         assertEquals(75, reported)
