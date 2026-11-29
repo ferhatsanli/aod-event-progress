@@ -8,28 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 
-/** Color of the unfilled part of the bar. The filled part is always light gray. */
-enum class BarTheme(val emptyColor: Int) {
-    GRAY(0xFF3A3A3A.toInt()),
-    BLACK(0xFF000000.toInt()),
-}
-
-/** What is shown next to the bar. */
-enum class DisplayMode {
-    /** Event title, time range and percentage. */
-    DETAILED,
-
-    /** Only the bar. A Live Update must have a title, so a blank one is used. */
-    BAR_ONLY,
-}
-
-/** Everything the notification needs to render one event. */
-data class EventProgress(
-    val title: String,
-    val timeRange: String,
-    val percent: Int,
-)
-
 /**
  * Posts the event progress as an Android 16+ Live Update (promoted ongoing notification).
  * On One UI 8+ promoted notifications appear in the Now Bar, which is also shown on the AOD.
@@ -39,18 +17,7 @@ class LiveUpdateNotifier(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     fun ensureChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Event progress",
-            // Must not be IMPORTANCE_MIN, otherwise the notification is never promoted.
-            NotificationManager.IMPORTANCE_DEFAULT,
-        ).apply {
-            description = "Shows the progress of the current calendar event"
-            setSound(null, null)
-            enableVibration(false)
-            setShowBadge(false)
-        }
-        manager.createNotificationChannel(channel)
+        manager.createNotificationChannel(eventProgressChannel(context))
     }
 
     fun canPostPromoted(): Boolean = manager.canPostPromotedNotifications()
@@ -59,7 +26,8 @@ class LiveUpdateNotifier(private val context: Context) {
 
     fun post(event: EventProgress, theme: BarTheme, mode: DisplayMode) {
         ensureChannel()
-        manager.notify(NOTIFICATION_ID, build(event, theme, mode))
+        val content = liveUpdateContent(event, theme, mode, context.resources)
+        manager.notify(NOTIFICATION_ID, buildLiveUpdateNotification(context, content))
     }
 
     fun cancel() = manager.cancel(NOTIFICATION_ID)
@@ -72,58 +40,57 @@ class LiveUpdateNotifier(private val context: Context) {
             ?.let { it.flags and Notification.FLAG_PROMOTED_ONGOING != 0 }
             ?: false
 
-    private fun build(event: EventProgress, theme: BarTheme, mode: DisplayMode): Notification {
-        val percent = event.percent.coerceIn(0, MAX)
-
-        // Two fixed segments with setStyledByProgress(false) give us full control over both
-        // colors: the filled part and the empty part (dark gray or pure black).
-        val style = Notification.ProgressStyle()
-            .setStyledByProgress(false)
-            .setProgress(percent)
-        if (percent > 0) {
-            style.addProgressSegment(Notification.ProgressStyle.Segment(percent).setColor(FILLED_COLOR))
-        }
-        if (percent < MAX) {
-            style.addProgressSegment(Notification.ProgressStyle.Segment(MAX - percent).setColor(theme.emptyColor))
-        }
-
-        val openApp = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-
-        val builder = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_progress)
-            .setStyle(style)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setShowWhen(false)
-            .setColorized(false)
-            .setContentIntent(openApp)
-            .addExtras(Bundle().apply {
-                putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true)
-            })
-
-        when (mode) {
-            DisplayMode.DETAILED -> builder
-                .setContentTitle(event.title)
-                .setContentText("${event.timeRange}   $percent%")
-                .setShortCriticalText("$percent%")
-
-            // contentTitle is required for promotion, so we use a single space.
-            DisplayMode.BAR_ONLY -> builder
-                .setContentTitle(" ")
-        }
-
-        return builder.build()
-    }
-
     companion object {
         const val CHANNEL_ID = "event_progress"
         private const val NOTIFICATION_ID = 1
-        private const val MAX = 100
-        private val FILLED_COLOR = 0xFFE6E6E6.toInt()
     }
+}
+
+fun eventProgressChannel(context: Context): NotificationChannel =
+    NotificationChannel(
+        LiveUpdateNotifier.CHANNEL_ID,
+        context.getString(R.string.channel_name),
+        // Must not be IMPORTANCE_MIN, otherwise the notification is never promoted.
+        NotificationManager.IMPORTANCE_DEFAULT,
+    ).apply {
+        description = context.getString(R.string.channel_description)
+        setSound(null, null)
+        enableVibration(false)
+        setShowBadge(false)
+    }
+
+fun buildLiveUpdateNotification(context: Context, content: LiveUpdateContent): Notification {
+    // setStyledByProgress(false): every segment keeps the exact color we give it.
+    val style = Notification.ProgressStyle()
+        .setStyledByProgress(false)
+        .setProgress(content.progress)
+    content.segments.forEach { segment ->
+        style.addProgressSegment(
+            Notification.ProgressStyle.Segment(segment.length).setColor(segment.color)
+        )
+    }
+
+    val openApp = PendingIntent.getActivity(
+        context,
+        0,
+        Intent(context, MainActivity::class.java),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    val builder = Notification.Builder(context, LiveUpdateNotifier.CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_stat_progress)
+        .setStyle(style)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setShowWhen(false)
+        .setColorized(false)
+        .setContentIntent(openApp)
+        .setContentTitle(content.title)
+        .addExtras(Bundle().apply {
+            putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true)
+        })
+    content.text?.let { builder.setContentText(it) }
+    content.shortCriticalText?.let { builder.setShortCriticalText(it) }
+
+    return builder.build()
 }
