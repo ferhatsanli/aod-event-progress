@@ -1,10 +1,8 @@
 package com.ferhat.aodeventprogress
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -108,10 +106,7 @@ private fun TestScreen(modifier: Modifier = Modifier) {
                 state = state.copy(lastPostPromoted = null)
             },
             onOpenLiveUpdateSettings = {
-                context.startActivity(
-                    Intent(Settings.ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                )
+                context.startActivity(liveUpdateSettingsIntent(context.packageName))
             },
         ),
         modifier = modifier,

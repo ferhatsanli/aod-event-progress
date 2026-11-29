@@ -103,4 +103,12 @@ class LiveUpdateNotificationTest {
         assertNull(channel.sound)
         assertFalse(channel.shouldVibrate())
     }
+
+    @Test
+    fun settingsIntent_opensPromotionSettingsForThisApp() {
+        val intent = liveUpdateSettingsIntent("com.example.app")
+
+        assertEquals("android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS", intent.action)
+        assertEquals("com.example.app", intent.getStringExtra(android.provider.Settings.EXTRA_APP_PACKAGE))
+    }
 }

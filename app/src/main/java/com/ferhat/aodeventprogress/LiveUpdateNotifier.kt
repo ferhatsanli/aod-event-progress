@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 
 /**
  * Posts the event progress as an Android 16+ Live Update (promoted ongoing notification).
@@ -94,3 +95,8 @@ fun buildLiveUpdateNotification(context: Context, content: LiveUpdateContent): N
 
     return builder.build()
 }
+
+/** Opens the system screen where the user allows Live Updates for this app (API 36). */
+fun liveUpdateSettingsIntent(packageName: String): Intent =
+    Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
