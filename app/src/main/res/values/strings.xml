@@ -4,7 +4,8 @@
     <!-- Notification -->
     <string name="channel_name">Event progress</string>
     <string name="channel_description">Shows the progress of the current calendar event</string>
-    <string name="notification_text">%1$s   %2$d%%</string>
+    <!-- Quoted so aapt keeps the three spaces. -->
+    <string name="notification_text">"%1$s   %2$d%%"</string>
     <string name="notification_short_percent">%1$d%%</string>
 
     <!-- Test screen -->

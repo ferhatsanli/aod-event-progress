@@ -41,13 +41,28 @@ class LiveUpdateNotificationTest {
         assertEquals(LiveUpdateNotifier.CHANNEL_ID, n.channelId)
     }
 
+    /**
+     * Checks every documented Live Update requirement one by one. We don't use
+     * Notification.hasPromotableCharacteristics() here: in the SDK 36 framework that Robolectric
+     * runs, it still requires a colorized notification, which is the opposite of the documented
+     * rule and of Android 17 (One UI 9) where promoted notifications must not be colorized.
+     */
     @Test
-    fun everyThemeAndMode_hasPromotableCharacteristics() {
+    fun everyThemeAndMode_meetsLiveUpdateRequirements() {
         for (theme in BarTheme.entries) {
             for (mode in DisplayMode.entries) {
                 for (percent in listOf(0, 1, 50, 99, 100)) {
+                    val case = "$theme $mode $percent"
                     val n = build(theme, mode, percent)
-                    assertTrue("$theme $mode $percent", n.hasPromotableCharacteristics())
+
+                    assertTrue(case, n.extras.getBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING))
+                    assertNotEquals(case, 0, n.flags and Notification.FLAG_ONGOING_EVENT)
+                    assertFalse(case, n.extras.getCharSequence(Notification.EXTRA_TITLE).isNullOrEmpty())
+                    assertFalse(case, n.extras.getBoolean(Notification.EXTRA_COLORIZED))
+                    assertEquals(case, 0, n.flags and Notification.FLAG_GROUP_SUMMARY)
+                    assertNull(case, n.contentView)
+                    assertNull(case, n.bigContentView)
+                    assertTrue(case, progressStyle(n) is Notification.ProgressStyle)
                 }
             }
         }
