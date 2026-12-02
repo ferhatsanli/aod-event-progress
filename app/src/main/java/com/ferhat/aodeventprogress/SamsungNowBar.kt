@@ -3,6 +3,7 @@ package com.ferhat.aodeventprogress
 import android.content.Context
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 
@@ -15,8 +16,16 @@ import android.widget.RemoteViews
 enum class SamsungNowBarMode { OFF, TEXT_BAR, CUSTOM_VIEW }
 
 const val TEXT_BAR_CELLS = 10
-const val TEXT_BAR_FILLED = '▰'
-const val TEXT_BAR_EMPTY = '▱'
+
+/**
+ * How thick the bar looks. The text bar uses heavier characters, the custom view a taller bar.
+ * Samsung decides the font size, so for text this is the only way to make it thicker.
+ */
+enum class BarThickness(val filledChar: Char, val emptyChar: Char, val viewHeightDp: Int) {
+    THIN('▰', '▱', 8),
+    MEDIUM('■', '□', 14),
+    THICK('█', '░', 20),
+}
 
 private const val KEY = "android.ongoingActivityNoti."
 const val SAMSUNG_STYLE = KEY + "style"
@@ -37,15 +46,24 @@ const val REMOTE_VIEW_TAG = "aod_event_progress"
  * The bar as text, [cells] wide. Filled cells are rounded down, so the bar is only full at 100%.
  * With the black theme the empty part is left out, like a black bar on the black AOD.
  */
-fun textBar(percent: Int, theme: BarTheme, cells: Int = TEXT_BAR_CELLS): String {
+fun textBar(
+    percent: Int,
+    theme: BarTheme,
+    thickness: BarThickness = BarThickness.THIN,
+    cells: Int = TEXT_BAR_CELLS,
+): String {
     val filled = clampPercent(percent) * cells / MAX_PROGRESS
     val empty = if (theme == BarTheme.BLACK) 0 else cells - filled
-    return TEXT_BAR_FILLED.toString().repeat(filled) + TEXT_BAR_EMPTY.toString().repeat(empty)
+    return thickness.filledChar.toString().repeat(filled) + thickness.emptyChar.toString().repeat(empty)
 }
 
 /** The text line shown in the Now Bar: the bar, plus the percentage in detailed mode. */
-fun textBarLine(content: LiveUpdateContent, theme: BarTheme): String {
-    val bar = textBar(content.progress, theme)
+fun textBarLine(
+    content: LiveUpdateContent,
+    theme: BarTheme,
+    thickness: BarThickness = BarThickness.THIN,
+): String {
+    val bar = textBar(content.progress, theme, thickness)
     val line = if (content.shortCriticalText != null) "$bar  ${content.shortCriticalText}" else bar
     // Samsung needs some text; a black bar at 0% has no visible cells.
     return line.ifEmpty { BLANK_TITLE }
@@ -57,12 +75,13 @@ fun samsungNowBarExtras(
     content: LiveUpdateContent,
     theme: BarTheme,
     mode: SamsungNowBarMode,
+    thickness: BarThickness = BarThickness.THIN,
 ): Bundle {
     val extras = Bundle()
     if (mode == SamsungNowBarMode.OFF) return extras
 
     val detailed = content.text != null
-    val barLine = textBarLine(content, theme)
+    val barLine = textBarLine(content, theme, thickness)
 
     extras.putInt(SAMSUNG_STYLE, 1)
     extras.putString(SAMSUNG_PRIMARY_INFO, if (detailed) content.title else barLine)
@@ -78,7 +97,7 @@ fun samsungNowBarExtras(
         }
 
         SamsungNowBarMode.CUSTOM_VIEW -> {
-            extras.putParcelable(SAMSUNG_REMOTE_VIEW, nowBarProgressView(context, content, theme))
+            extras.putParcelable(SAMSUNG_REMOTE_VIEW, nowBarProgressView(context, content, theme, thickness))
             extras.putInt(SAMSUNG_REMOTE_VIEW_POSITION, 1)
             extras.putString(SAMSUNG_REMOTE_VIEW_TAG, REMOTE_VIEW_TAG)
             extras.putInt(SAMSUNG_NOWBAR_REMOTE_VIEW_POSITION, 1)
@@ -90,9 +109,15 @@ fun samsungNowBarExtras(
 }
 
 /** Our own monochrome progress bar, for Samsung's custom ongoing activity style. */
-fun nowBarProgressView(context: Context, content: LiveUpdateContent, theme: BarTheme): RemoteViews =
+fun nowBarProgressView(
+    context: Context,
+    content: LiveUpdateContent,
+    theme: BarTheme,
+    thickness: BarThickness = BarThickness.THIN,
+): RemoteViews =
     RemoteViews(context.packageName, R.layout.now_bar_progress).apply {
         setProgressBar(R.id.now_bar_progress, MAX_PROGRESS, content.progress, false)
+        setViewLayoutHeight(R.id.now_bar_progress, thickness.viewHeightDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
         setColorStateList(R.id.now_bar_progress, "setProgressTintList", ColorStateList.valueOf(FILLED_COLOR))
         setColorStateList(
             R.id.now_bar_progress,

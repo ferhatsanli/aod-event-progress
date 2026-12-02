@@ -30,6 +30,7 @@ data class TestScreenState(
     val theme: BarTheme = BarTheme.GRAY,
     val mode: DisplayMode = DisplayMode.DETAILED,
     val samsungMode: SamsungNowBarMode = SamsungNowBarMode.TEXT_BAR,
+    val thickness: BarThickness = BarThickness.THICK,
     val notificationsEnabled: Boolean = false,
     val liveUpdatesAllowed: Boolean = false,
     /** null until something was posted. */
@@ -43,6 +44,7 @@ data class TestScreenCallbacks(
     val onThemeSelect: (BarTheme) -> Unit = {},
     val onModeSelect: (DisplayMode) -> Unit = {},
     val onSamsungModeSelect: (SamsungNowBarMode) -> Unit = {},
+    val onThicknessSelect: (BarThickness) -> Unit = {},
     val onPost: () -> Unit = {},
     val onRemove: () -> Unit = {},
     val onOpenLiveUpdateSettings: () -> Unit = {},
@@ -123,6 +125,21 @@ fun TestScreenContent(
                 ),
                 selected = state.samsungMode == option,
                 onSelect = { callbacks.onSamsungModeSelect(option) },
+            )
+        }
+
+        Text(stringResource(R.string.thickness_heading), style = MaterialTheme.typography.titleMedium)
+        BarThickness.entries.forEach { option ->
+            Choice(
+                label = stringResource(
+                    when (option) {
+                        BarThickness.THIN -> R.string.thickness_thin
+                        BarThickness.MEDIUM -> R.string.thickness_medium
+                        BarThickness.THICK -> R.string.thickness_thick
+                    }
+                ),
+                selected = state.thickness == option,
+                onSelect = { callbacks.onThicknessSelect(option) },
             )
         }
 

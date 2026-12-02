@@ -30,10 +30,11 @@ class LiveUpdateNotifier(private val context: Context) {
         theme: BarTheme,
         mode: DisplayMode,
         samsungMode: SamsungNowBarMode = SamsungNowBarMode.OFF,
+        thickness: BarThickness = BarThickness.THIN,
     ) {
         ensureChannel()
         val content = liveUpdateContent(event, theme, mode, context.resources)
-        val samsungExtras = samsungNowBarExtras(context, content, theme, samsungMode)
+        val samsungExtras = samsungNowBarExtras(context, content, theme, samsungMode, thickness)
         manager.notify(NOTIFICATION_ID, buildLiveUpdateNotification(context, content, samsungExtras))
     }
 

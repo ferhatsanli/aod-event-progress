@@ -77,8 +77,11 @@ class SamsungNowBarExtrasTest {
         assertFalse(extras.containsKey(SAMSUNG_NOWBAR_PRIMARY_INFO))
     }
 
-    private fun inflate(content: LiveUpdateContent, theme: BarTheme): View =
-        nowBarProgressView(context, content, theme).apply(context, FrameLayout(context))
+    private fun inflate(
+        content: LiveUpdateContent,
+        theme: BarTheme,
+        thickness: BarThickness = BarThickness.THIN,
+    ): View = nowBarProgressView(context, content, theme, thickness).apply(context, FrameLayout(context))
 
     @Test
     fun customView_progressBarShowsPercentAndThemeColors() {
@@ -129,5 +132,24 @@ class SamsungNowBarExtrasTest {
                 assertEquals(case, samsung != SamsungNowBarMode.OFF, n.extras.containsKey(SAMSUNG_STYLE))
             }
         }
+    }
+
+    @Test
+    fun customView_heightFollowsThickness() {
+        val density = context.resources.displayMetrics.density
+        for (thickness in BarThickness.entries) {
+            val bar = inflate(content(DisplayMode.DETAILED), BarTheme.GRAY, thickness)
+                .findViewById<ProgressBar>(R.id.now_bar_progress)
+            val expected = (thickness.viewHeightDp * density).toInt()
+            assertEquals(thickness.name, expected.toFloat(), bar.layoutParams.height.toFloat(), 1f)
+        }
+    }
+
+    @Test
+    fun textBarExtras_useChosenThickness() {
+        val extras = samsungNowBarExtras(
+            context, content(DisplayMode.DETAILED), BarTheme.GRAY, SamsungNowBarMode.TEXT_BAR, BarThickness.THICK,
+        )
+        assertEquals("█████░░░░░  50%", extras.getString(SAMSUNG_NOWBAR_PRIMARY_INFO))
     }
 }

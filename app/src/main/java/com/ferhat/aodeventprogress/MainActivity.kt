@@ -94,6 +94,7 @@ private fun TestScreen(modifier: Modifier = Modifier) {
             state.theme,
             state.mode,
             state.samsungMode,
+            state.thickness,
         )
         postCount++
     }
@@ -107,6 +108,7 @@ private fun TestScreen(modifier: Modifier = Modifier) {
             onThemeSelect = { state = state.copy(theme = it) },
             onModeSelect = { state = state.copy(mode = it) },
             onSamsungModeSelect = { state = state.copy(samsungMode = it) },
+            onThicknessSelect = { state = state.copy(thickness = it) },
             onPost = ::post,
             onRemove = {
                 notifier.cancel()

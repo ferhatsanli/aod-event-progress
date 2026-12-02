@@ -30,6 +30,10 @@
     <string name="samsung_off">Off (Android Live Update only)</string>
     <string name="samsung_text_bar">Text bar</string>
     <string name="samsung_custom_view">Custom view</string>
+    <string name="thickness_heading">Bar thickness</string>
+    <string name="thickness_thin">Thin</string>
+    <string name="thickness_medium">Medium</string>
+    <string name="thickness_thick">Thick</string>
     <string name="post_update">Post / update</string>
     <string name="remove">Remove</string>
     <string name="lock_hint">Lock the phone after posting and check the Now Bar on the AOD.</string>

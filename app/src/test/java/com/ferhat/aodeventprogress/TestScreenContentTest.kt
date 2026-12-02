@@ -176,4 +176,22 @@ class TestScreenContentTest {
     fun defaultState_usesTextBarForSamsung() {
         assertEquals(SamsungNowBarMode.TEXT_BAR, TestScreenState().samsungMode)
     }
+
+    @Test
+    fun thickness_selectedOptionIsMarked_andTapReportsChoice() {
+        var picked: BarThickness? = null
+        show(TestScreenState(thickness = BarThickness.THICK), TestScreenCallbacks(onThicknessSelect = { picked = it }))
+
+        compose.onNodeWithText(str(R.string.thickness_heading)).performScrollTo().assertExists()
+        compose.onNodeWithText(str(R.string.thickness_thick)).performScrollTo().assertIsSelected()
+        compose.onNodeWithText(str(R.string.thickness_thin)).performScrollTo().assertIsNotSelected()
+
+        compose.onNodeWithText(str(R.string.thickness_medium)).performScrollTo().performClick()
+        assertEquals(BarThickness.MEDIUM, picked)
+    }
+
+    @Test
+    fun defaultState_usesThickBar() {
+        assertEquals(BarThickness.THICK, TestScreenState().thickness)
+    }
 }

@@ -29,9 +29,9 @@ class TextBarTest {
 
     @Test
     fun cellsRoundDown_soOnlyHundredIsFull() {
-        assertEquals(9, textBar(99, BarTheme.GRAY).count { it == TEXT_BAR_FILLED })
-        assertEquals(0, textBar(9, BarTheme.GRAY).count { it == TEXT_BAR_FILLED })
-        assertEquals(1, textBar(10, BarTheme.GRAY).count { it == TEXT_BAR_FILLED })
+        assertEquals(9, textBar(99, BarTheme.GRAY).count { it == BarThickness.THIN.filledChar })
+        assertEquals(0, textBar(9, BarTheme.GRAY).count { it == BarThickness.THIN.filledChar })
+        assertEquals(1, textBar(10, BarTheme.GRAY).count { it == BarThickness.THIN.filledChar })
     }
 
     @Test
@@ -66,5 +66,38 @@ class TextBarTest {
     fun line_neverEmpty_blackAtZeroFallsBackToBlank() {
         val barOnly = LiveUpdateContent(BLANK_TITLE, null, null, 0, emptyList())
         assertEquals(BLANK_TITLE, textBarLine(barOnly, BarTheme.BLACK))
+    }
+
+    @Test
+    fun mediumAndThick_useHeavierCharacters() {
+        assertEquals("■■■■■□□□□□", textBar(50, BarTheme.GRAY, BarThickness.MEDIUM))
+        assertEquals("█████░░░░░", textBar(50, BarTheme.GRAY, BarThickness.THICK))
+        assertEquals("█████", textBar(50, BarTheme.BLACK, BarThickness.THICK))
+    }
+
+    @Test
+    fun everyThickness_keepsWidthAndRounding() {
+        for (thickness in BarThickness.entries) {
+            for (percent in listOf(-1, 0, 9, 10, 50, 99, 100, 101)) {
+                val bar = textBar(percent, BarTheme.GRAY, thickness)
+                val case = "$thickness $percent"
+                assertEquals(case, TEXT_BAR_CELLS, bar.length)
+                assertEquals(case, clampPercent(percent) / 10, bar.count { it == thickness.filledChar })
+            }
+        }
+    }
+
+    @Test
+    fun thicknessesAreOrderedAndDistinct() {
+        val heights = BarThickness.entries.map { it.viewHeightDp }
+        assertEquals(heights.sorted(), heights)
+        assertEquals(heights.size, heights.toSet().size)
+        assertEquals(BarThickness.entries.size, BarThickness.entries.map { it.filledChar }.toSet().size)
+    }
+
+    @Test
+    fun line_usesChosenThickness() {
+        val detailed = LiveUpdateContent("Shift", "x", "50%", 50, emptyList())
+        assertEquals("█████░░░░░  50%", textBarLine(detailed, BarTheme.GRAY, BarThickness.THICK))
     }
 }
