@@ -20,9 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ferhat.aodeventprogress.ui.theme.AODEventProgressTheme
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Phase 1 test screen: posts a fake event as a Live Update so we can check
@@ -49,6 +51,9 @@ private fun TestScreen(modifier: Modifier = Modifier) {
     val notifier = remember { LiveUpdateNotifier(context) }
     var state by remember { mutableStateOf(TestScreenState()) }
     var postCount by remember { mutableIntStateOf(0) }
+    // Read in composition so they follow configuration changes (language, etc.).
+    val eventTitle = stringResource(R.string.test_event_title)
+    val eventTimeRange = stringResource(R.string.test_event_time_range)
 
     fun refreshStatus() {
         state = state.copy(
@@ -69,7 +74,7 @@ private fun TestScreen(modifier: Modifier = Modifier) {
     // Read back whether the system promoted the notification, shortly after posting.
     LaunchedEffect(postCount) {
         if (postCount == 0) return@LaunchedEffect
-        delay(500)
+        delay(500.milliseconds)
         state = state.copy(lastPostPromoted = notifier.isCurrentlyPromoted())
     }
 
@@ -82,8 +87,8 @@ private fun TestScreen(modifier: Modifier = Modifier) {
         }
         notifier.post(
             EventProgress(
-                title = context.getString(R.string.test_event_title),
-                timeRange = context.getString(R.string.test_event_time_range),
+                title = eventTitle,
+                timeRange = eventTimeRange,
                 percent = state.percent,
             ),
             state.theme,
