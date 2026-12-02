@@ -24,15 +24,17 @@ jobs:
 
       # No generated files yet. Generator --check steps go here, before the build.
 
-      - name: Unit tests and debug build
-        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      - name: Lint, unit tests and debug build
+        run: ./gradlew --no-daemon lintDebug testDebugUnitTest assembleDebug
 
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-reports
-          path: app/build/reports/tests/
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
 
       - name: Upload debug APK
