@@ -26,6 +26,10 @@
     <string name="mode_heading">Display mode</string>
     <string name="mode_detailed">Title, time and percentage</string>
     <string name="mode_bar_only">Bar only</string>
+    <string name="samsung_heading">Samsung Now Bar</string>
+    <string name="samsung_off">Off (Android Live Update only)</string>
+    <string name="samsung_text_bar">Text bar</string>
+    <string name="samsung_custom_view">Custom view</string>
     <string name="post_update">Post / update</string>
     <string name="remove">Remove</string>
     <string name="lock_hint">Lock the phone after posting and check the Now Bar on the AOD.</string>

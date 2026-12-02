@@ -152,4 +152,28 @@ class TestScreenContentTest {
             R.string.lock_hint,
         ).forEach { id -> compose.onNodeWithText(str(id)).performScrollTo().assertExists() }
     }
+
+    @Test
+    fun samsungMode_selectedOptionIsMarked_andTapReportsChoice() {
+        var picked: SamsungNowBarMode? = null
+        show(
+            TestScreenState(samsungMode = SamsungNowBarMode.TEXT_BAR),
+            TestScreenCallbacks(onSamsungModeSelect = { picked = it }),
+        )
+
+        compose.onNodeWithText(str(R.string.samsung_heading)).performScrollTo().assertExists()
+        compose.onNodeWithText(str(R.string.samsung_text_bar)).performScrollTo().assertIsSelected()
+        compose.onNodeWithText(str(R.string.samsung_off)).performScrollTo().assertIsNotSelected()
+
+        compose.onNodeWithText(str(R.string.samsung_custom_view)).performScrollTo().performClick()
+        assertEquals(SamsungNowBarMode.CUSTOM_VIEW, picked)
+
+        compose.onNodeWithText(str(R.string.samsung_off)).performScrollTo().performClick()
+        assertEquals(SamsungNowBarMode.OFF, picked)
+    }
+
+    @Test
+    fun defaultState_usesTextBarForSamsung() {
+        assertEquals(SamsungNowBarMode.TEXT_BAR, TestScreenState().samsungMode)
+    }
 }

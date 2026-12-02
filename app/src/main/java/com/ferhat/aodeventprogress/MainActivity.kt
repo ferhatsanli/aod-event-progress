@@ -93,6 +93,7 @@ private fun TestScreen(modifier: Modifier = Modifier) {
             ),
             state.theme,
             state.mode,
+            state.samsungMode,
         )
         postCount++
     }
@@ -105,6 +106,7 @@ private fun TestScreen(modifier: Modifier = Modifier) {
             onPercentChangeFinished = { if (state.lastPostPromoted != null) post() },
             onThemeSelect = { state = state.copy(theme = it) },
             onModeSelect = { state = state.copy(mode = it) },
+            onSamsungModeSelect = { state = state.copy(samsungMode = it) },
             onPost = ::post,
             onRemove = {
                 notifier.cancel()

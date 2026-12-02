@@ -29,6 +29,7 @@ data class TestScreenState(
     val percent: Int = 50,
     val theme: BarTheme = BarTheme.GRAY,
     val mode: DisplayMode = DisplayMode.DETAILED,
+    val samsungMode: SamsungNowBarMode = SamsungNowBarMode.TEXT_BAR,
     val notificationsEnabled: Boolean = false,
     val liveUpdatesAllowed: Boolean = false,
     /** null until something was posted. */
@@ -41,6 +42,7 @@ data class TestScreenCallbacks(
     val onPercentChangeFinished: () -> Unit = {},
     val onThemeSelect: (BarTheme) -> Unit = {},
     val onModeSelect: (DisplayMode) -> Unit = {},
+    val onSamsungModeSelect: (SamsungNowBarMode) -> Unit = {},
     val onPost: () -> Unit = {},
     val onRemove: () -> Unit = {},
     val onOpenLiveUpdateSettings: () -> Unit = {},
@@ -106,6 +108,21 @@ fun TestScreenContent(
                 ),
                 selected = state.mode == option,
                 onSelect = { callbacks.onModeSelect(option) },
+            )
+        }
+
+        Text(stringResource(R.string.samsung_heading), style = MaterialTheme.typography.titleMedium)
+        SamsungNowBarMode.entries.forEach { option ->
+            Choice(
+                label = stringResource(
+                    when (option) {
+                        SamsungNowBarMode.OFF -> R.string.samsung_off
+                        SamsungNowBarMode.TEXT_BAR -> R.string.samsung_text_bar
+                        SamsungNowBarMode.CUSTOM_VIEW -> R.string.samsung_custom_view
+                    }
+                ),
+                selected = state.samsungMode == option,
+                onSelect = { callbacks.onSamsungModeSelect(option) },
             )
         }
 

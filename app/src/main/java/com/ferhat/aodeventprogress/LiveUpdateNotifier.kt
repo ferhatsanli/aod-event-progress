@@ -25,10 +25,16 @@ class LiveUpdateNotifier(private val context: Context) {
 
     fun notificationsEnabled(): Boolean = manager.areNotificationsEnabled()
 
-    fun post(event: EventProgress, theme: BarTheme, mode: DisplayMode) {
+    fun post(
+        event: EventProgress,
+        theme: BarTheme,
+        mode: DisplayMode,
+        samsungMode: SamsungNowBarMode = SamsungNowBarMode.OFF,
+    ) {
         ensureChannel()
         val content = liveUpdateContent(event, theme, mode, context.resources)
-        manager.notify(NOTIFICATION_ID, buildLiveUpdateNotification(context, content))
+        val samsungExtras = samsungNowBarExtras(context, content, theme, samsungMode)
+        manager.notify(NOTIFICATION_ID, buildLiveUpdateNotification(context, content, samsungExtras))
     }
 
     fun cancel() = manager.cancel(NOTIFICATION_ID)
@@ -60,7 +66,11 @@ fun eventProgressChannel(context: Context): NotificationChannel =
         setShowBadge(false)
     }
 
-fun buildLiveUpdateNotification(context: Context, content: LiveUpdateContent): Notification {
+fun buildLiveUpdateNotification(
+    context: Context,
+    content: LiveUpdateContent,
+    extraExtras: Bundle = Bundle(),
+): Notification {
     // setStyledByProgress(false): every segment keeps the exact color we give it.
     val style = Notification.ProgressStyle()
         .setStyledByProgress(false)
@@ -89,6 +99,7 @@ fun buildLiveUpdateNotification(context: Context, content: LiveUpdateContent): N
         .setContentTitle(content.title)
         .addExtras(Bundle().apply {
             putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true)
+            putAll(extraExtras)
         })
     content.text?.let { builder.setContentText(it) }
     content.shortCriticalText?.let { builder.setShortCriticalText(it) }
