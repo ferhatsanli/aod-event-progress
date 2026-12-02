@@ -9,7 +9,7 @@
     <string name="notification_short_percent">%1$d%%</string>
 
     <!-- Test screen -->
-    <string name="test_title">Live Update test</string>
+    <string name="test_title">AOD Event Progress</string>
     <string name="test_event_title">Test shift</string>
     <string name="test_event_time_range">08:00 → 11:00</string>
     <string name="status_notifications">Notifications enabled: %1$s</string>
@@ -19,6 +19,14 @@
     <string name="status_no">no</string>
     <string name="status_not_posted">not posted yet</string>
     <string name="open_live_update_settings">Open Live Updates settings</string>
+    <string name="calendar_heading">Calendar</string>
+    <string name="status_calendar">Calendar access: %1$s</string>
+    <string name="allow_calendar_access">Allow calendar access</string>
+    <string name="auto_switch">Show the current event automatically</string>
+    <string name="current_event">Now: %1$s, %2$d%%</string>
+    <string name="no_current_event">No event right now</string>
+    <string name="untitled_event">Untitled event</string>
+    <string name="preview_heading">Preview (style test)</string>
     <string name="progress_label">Progress: %1$d%%</string>
     <string name="theme_heading">Theme (empty part)</string>
     <string name="theme_gray">Dark gray</string>

@@ -38,6 +38,9 @@ class LiveUpdateNotifier(private val context: Context) {
         manager.notify(NOTIFICATION_ID, buildLiveUpdateNotification(context, content, samsungExtras))
     }
 
+    fun post(event: EventProgress, settings: DisplaySettings) =
+        post(event, settings.theme, settings.mode, settings.samsungMode, settings.thickness)
+
     fun cancel() = manager.cancel(NOTIFICATION_ID)
 
     /** True when the system actually promoted the notification we posted. */

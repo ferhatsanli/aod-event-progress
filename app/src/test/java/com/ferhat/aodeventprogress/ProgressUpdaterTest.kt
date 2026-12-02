@@ -1,0 +1,156 @@
+package com.ferhat.aodeventprogress
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ProgressUpdaterTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val zone = ZoneId.of("Europe/Amsterdam")
+    private fun at(hour: Int, minute: Int = 0): Long =
+        LocalDateTime.of(2026, 12, 3, hour, minute).atZone(zone).toInstant().toEpochMilli()
+
+    private class FakeDisplay : ProgressDisplay {
+        val shown = mutableListOf<Pair<EventProgress, DisplaySettings>>()
+        var clears = 0
+        override fun show(event: EventProgress, settings: DisplaySettings) {
+            shown += event to settings
+        }
+        override fun clear() {
+            clears++
+        }
+    }
+
+    private class FakeScheduler : WakeScheduler {
+        val scheduled = mutableListOf<Long>()
+        var cancels = 0
+        override fun scheduleAt(timeMillis: Long) {
+            scheduled += timeMillis
+        }
+        override fun cancel() {
+            cancels++
+        }
+    }
+
+    private val display = FakeDisplay()
+    private val scheduler = FakeScheduler()
+    private lateinit var store: SettingsStore
+    private var queriedWindow: Pair<Long, Long>? = null
+
+    @Before
+    fun setUp() {
+        context.getSharedPreferences(SettingsStore.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        store = SettingsStore(context)
+    }
+
+    private fun updater(now: Long, vararg events: CalendarEvent) = ProgressUpdater(
+        source = { from, to ->
+            queriedWindow = from to to
+            events.toList()
+        },
+        display = display,
+        scheduler = scheduler,
+        settings = store,
+        clock = { now },
+        zone = { zone },
+        use24Hour = { true },
+        untitled = "Untitled",
+    )
+
+    @Test
+    fun disabled_clearsAndCancels_withoutReadingCalendar() {
+        store.autoEnabled = false
+        val result = updater(at(9), CalendarEvent(1, "Shift", at(8), at(11))).update()
+
+        assertEquals(UpdateResult(null, null), result)
+        assertEquals(1, display.clears)
+        assertTrue(display.shown.isEmpty())
+        assertEquals(1, scheduler.cancels)
+        assertNull(queriedWindow)
+    }
+
+    @Test
+    fun runningEvent_isShownWithSavedStyle_andNextUpdateScheduled() {
+        store.autoEnabled = true
+        val style = DisplaySettings(BarTheme.BLACK, DisplayMode.BAR_ONLY, SamsungNowBarMode.CUSTOM_VIEW, BarThickness.THIN)
+        store.display = style
+
+        val result = updater(at(9, 30), CalendarEvent(1, "Shift", at(8), at(11))).update()
+
+        val expected = EventProgress("Shift", "08:00 → 11:00", 50)
+        assertEquals(listOf(expected to style), display.shown)
+        assertEquals(listOf(at(9, 32)), scheduler.scheduled)
+        assertEquals(UpdateResult(expected, at(9, 32)), result)
+        assertEquals(at(9, 30) to at(9, 30) + LOOKAHEAD_MILLIS, queriedWindow)
+    }
+
+    @Test
+    fun overlappingEvents_showLongest() {
+        store.autoEnabled = true
+        updater(
+            at(9, 30),
+            CalendarEvent(1, "Meeting", at(9), at(10)),
+            CalendarEvent(2, "Shift", at(8), at(11)),
+        ).update()
+        assertEquals("Shift", display.shown.single().first.title)
+    }
+
+    @Test
+    fun noRunningEvent_clears_andWakesAtNextStart() {
+        store.autoEnabled = true
+        val result = updater(at(7), CalendarEvent(1, "Shift", at(8), at(11))).update()
+
+        assertEquals(1, display.clears)
+        assertTrue(display.shown.isEmpty())
+        assertEquals(listOf(at(8)), scheduler.scheduled)
+        assertNull(result.shown)
+    }
+
+    @Test
+    fun nothingComing_clearsAndCancels() {
+        store.autoEnabled = true
+        updater(at(12), CalendarEvent(1, "Done", at(8), at(11))).update()
+
+        assertEquals(1, display.clears)
+        assertEquals(1, scheduler.cancels)
+        assertTrue(scheduler.scheduled.isEmpty())
+    }
+
+    @Test
+    fun allDayOnly_showsNothing() {
+        store.autoEnabled = true
+        updater(at(12), CalendarEvent(1, "Holiday", at(0), at(23), allDay = true)).update()
+        assertTrue(display.shown.isEmpty())
+    }
+
+    @Test
+    fun lastMinute_wakesAtEnd_andThenClears() {
+        store.autoEnabled = true
+        val shift = CalendarEvent(1, "Shift", at(8), at(11))
+        updater(at(10, 59), shift).update()
+        assertEquals(listOf(at(11)), scheduler.scheduled)
+        assertEquals(99, display.shown.single().first.percent)
+
+        updater(at(11), shift).update()
+        assertEquals(1, display.clears)
+    }
+
+    @Test
+    fun untitledEvent_usesFallbackTitle() {
+        store.autoEnabled = true
+        updater(at(9), CalendarEvent(1, "", at(8), at(11))).update()
+        assertEquals("Untitled", display.shown.single().first.title)
+    }
+}

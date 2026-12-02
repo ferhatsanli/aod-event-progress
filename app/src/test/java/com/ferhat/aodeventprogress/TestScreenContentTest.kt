@@ -8,6 +8,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasProgressBarRangeInfo
@@ -147,6 +151,7 @@ class TestScreenContentTest {
 
         listOf(
             R.string.test_title,
+            R.string.preview_heading,
             R.string.theme_heading,
             R.string.mode_heading,
             R.string.lock_hint,
@@ -193,5 +198,72 @@ class TestScreenContentTest {
     @Test
     fun defaultState_usesThickBar() {
         assertEquals(BarThickness.THICK, TestScreenState().thickness)
+    }
+
+    @Test
+    fun calendar_notAllowed_showsStatusAndButton() {
+        var asked = 0
+        show(TestScreenState(calendarAllowed = false), TestScreenCallbacks(onRequestCalendarAccess = { asked++ }))
+
+        compose.onNodeWithText(str(R.string.calendar_heading)).performScrollTo().assertExists()
+        compose.onNodeWithText(str(R.string.status_calendar, str(R.string.status_no))).performScrollTo().assertExists()
+        compose.onNodeWithText(str(R.string.allow_calendar_access)).performScrollTo().performClick()
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun calendar_allowed_hidesButton() {
+        show(TestScreenState(calendarAllowed = true))
+
+        compose.onNodeWithText(str(R.string.status_calendar, str(R.string.status_yes))).performScrollTo().assertExists()
+        compose.onNodeWithText(str(R.string.allow_calendar_access)).assertDoesNotExist()
+    }
+
+    @Test
+    fun autoSwitch_reflectsState_andReportsToggle() {
+        val changes = mutableListOf<Boolean>()
+        var state by mutableStateOf(TestScreenState(autoEnabled = false))
+        compose.setContent {
+            TestScreenContent(state, TestScreenCallbacks(onAutoEnabledChange = { changes += it; state = state.copy(autoEnabled = it) }))
+        }
+        val switch = compose.onNode(isToggleable() and hasText(str(R.string.auto_switch)))
+
+        switch.performScrollTo().assertIsOff().performClick()
+        assertEquals(listOf(true), changes)
+        switch.assertIsOn().performClick()
+        assertEquals(listOf(true, false), changes)
+    }
+
+    @Test
+    fun autoOn_showsCurrentEvent() {
+        show(TestScreenState(autoEnabled = true, currentEvent = EventProgress("Shift", "08:00 → 11:00", 42)))
+        compose.onNodeWithText(str(R.string.current_event, "Shift", 42)).performScrollTo().assertExists()
+    }
+
+    @Test
+    fun autoOn_noEvent_saysSo() {
+        show(TestScreenState(autoEnabled = true, currentEvent = null))
+        compose.onNodeWithText(str(R.string.no_current_event)).performScrollTo().assertExists()
+    }
+
+    @Test
+    fun autoOff_hidesEventLine() {
+        show(TestScreenState(autoEnabled = false, currentEvent = EventProgress("Shift", "x", 42)))
+        compose.onNodeWithText(str(R.string.current_event, "Shift", 42)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.no_current_event)).assertDoesNotExist()
+    }
+
+    @Test
+    fun state_display_combinesStyleFields() {
+        val state = TestScreenState(
+            theme = BarTheme.BLACK,
+            mode = DisplayMode.BAR_ONLY,
+            samsungMode = SamsungNowBarMode.OFF,
+            thickness = BarThickness.MEDIUM,
+        )
+        assertEquals(
+            DisplaySettings(BarTheme.BLACK, DisplayMode.BAR_ONLY, SamsungNowBarMode.OFF, BarThickness.MEDIUM),
+            state.display,
+        )
     }
 }

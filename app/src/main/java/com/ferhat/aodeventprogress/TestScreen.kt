@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -15,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,9 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Spacer
 import kotlin.math.roundToInt
 
-/** Everything the Phase 1 test screen shows. */
+/** Everything the main screen shows. */
 data class TestScreenState(
     val percent: Int = 50,
     val theme: BarTheme = BarTheme.GRAY,
@@ -35,9 +38,15 @@ data class TestScreenState(
     val liveUpdatesAllowed: Boolean = false,
     /** null until something was posted. */
     val lastPostPromoted: Boolean? = null,
-)
+    val calendarAllowed: Boolean = false,
+    val autoEnabled: Boolean = false,
+    /** The real event shown right now, null when there is none. */
+    val currentEvent: EventProgress? = null,
+) {
+    val display: DisplaySettings get() = DisplaySettings(theme, mode, samsungMode, thickness)
+}
 
-/** Everything the user can do on the test screen. */
+/** Everything the user can do on the main screen. */
 data class TestScreenCallbacks(
     val onPercentChange: (Int) -> Unit = {},
     val onPercentChangeFinished: () -> Unit = {},
@@ -48,6 +57,8 @@ data class TestScreenCallbacks(
     val onPost: () -> Unit = {},
     val onRemove: () -> Unit = {},
     val onOpenLiveUpdateSettings: () -> Unit = {},
+    val onRequestCalendarAccess: () -> Unit = {},
+    val onAutoEnabledChange: (Boolean) -> Unit = {},
 )
 
 @Composable
@@ -85,6 +96,42 @@ fun TestScreenContent(
 
         HorizontalDivider()
 
+        Text(stringResource(R.string.calendar_heading), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.status_calendar, yesNo(state.calendarAllowed)))
+        if (!state.calendarAllowed) {
+            OutlinedButton(
+                onClick = callbacks.onRequestCalendarAccess,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.allow_calendar_access)) }
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = state.autoEnabled,
+                    onValueChange = callbacks.onAutoEnabledChange,
+                    role = Role.Switch,
+                ),
+        ) {
+            Text(stringResource(R.string.auto_switch), modifier = Modifier.weight(1f))
+            Spacer(Modifier.padding(4.dp))
+            Switch(checked = state.autoEnabled, onCheckedChange = null)
+        }
+        if (state.autoEnabled) {
+            val current = state.currentEvent
+            Text(
+                if (current != null) {
+                    stringResource(R.string.current_event, current.title, current.percent)
+                } else {
+                    stringResource(R.string.no_current_event)
+                }
+            )
+        }
+
+        HorizontalDivider()
+
+        Text(stringResource(R.string.preview_heading), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.progress_label, clampPercent(state.percent)))
         Slider(
             value = clampPercent(state.percent).toFloat(),
