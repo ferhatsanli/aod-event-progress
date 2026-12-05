@@ -2,6 +2,7 @@ package com.ferhat.aodeventprogress
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -156,16 +157,34 @@ class EventLogicTest {
     }
 
     @Test
-    fun wake_nothingComing_isNull() {
-        assertNull(nextWakeAt(emptyList(), at(9)))
-        assertNull(nextWakeAt(listOf(event(1, at(6), at(8))), at(9)))
+    fun wake_nothingComing_isRecheck_neverNever() {
+        assertEquals(at(9) + RECHECK_MILLIS, nextWakeAt(emptyList(), at(9)))
+        assertEquals(at(9) + RECHECK_MILLIS, nextWakeAt(listOf(event(1, at(6), at(8))), at(9)))
     }
 
     @Test
-    fun wake_ignoresAllDayAndFarAwayEvents() {
+    fun wake_ignoresAllDayAndFarAwayEvents_butStillRechecks() {
         val allDay = event(1, at(12), at(23), allDay = true)
         val tomorrowLate = event(2, at(9) + LOOKAHEAD_MILLIS + MINUTE_MILLIS, at(10) + LOOKAHEAD_MILLIS)
-        assertNull(nextWakeAt(listOf(allDay, tomorrowLate), at(9)))
+        assertEquals(at(9) + RECHECK_MILLIS, nextWakeAt(listOf(allDay, tomorrowLate), at(9)))
+    }
+
+    @Test
+    fun wake_nextStartFurtherThanRecheck_wakesAtRecheck() {
+        val evening = event(1, at(20), at(22))
+        assertEquals(at(9) + RECHECK_MILLIS, nextWakeAt(listOf(evening), at(9)))
+        assertEquals(at(20), nextWakeAt(listOf(evening), at(15)))
+    }
+
+    @Test
+    fun wake_isAlwaysInTheFuture() {
+        val events = listOf(event(1, at(8), at(11)), event(2, at(13), at(14)), event(3, at(0), at(23), allDay = true))
+        var now = at(0)
+        while (now < at(23, 59)) {
+            val wake = nextWakeAt(events, now)
+            assertTrue("now=$now wake=$wake", wake > now)
+            now += 7 * MINUTE_MILLIS
+        }
     }
 
     // formatting

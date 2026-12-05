@@ -119,13 +119,13 @@ class ProgressUpdaterTest {
     }
 
     @Test
-    fun nothingComing_clearsAndCancels() {
+    fun nothingComing_clears_andSchedulesRecheck() {
         store.autoEnabled = true
         updater(at(12), CalendarEvent(1, "Done", at(8), at(11))).update()
 
         assertEquals(1, display.clears)
-        assertEquals(1, scheduler.cancels)
-        assertTrue(scheduler.scheduled.isEmpty())
+        assertEquals(0, scheduler.cancels)
+        assertEquals(listOf(at(12) + RECHECK_MILLIS), scheduler.scheduled)
     }
 
     @Test

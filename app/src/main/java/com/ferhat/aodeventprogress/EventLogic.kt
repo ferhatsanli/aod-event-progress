@@ -47,16 +47,24 @@ fun updateIntervalMillis(begin: Long, end: Long): Long {
 }
 
 /**
- * When to run again: the next update of the current event (never after it ends),
- * otherwise the start of the next event within [LOOKAHEAD_MILLIS]. Null when nothing is coming;
- * calendar changes still wake us up.
+ * Longest sleep between two checks when nothing is running. A safety net: the next event may be
+ * further away than [LOOKAHEAD_MILLIS], or a calendar change may not wake us up.
  */
-fun nextWakeAt(events: List<CalendarEvent>, now: Long): Long? {
+const val RECHECK_MILLIS = 6 * 60 * MINUTE_MILLIS
+
+/**
+ * When to run again: the next update of the current event (never after it ends), the start of
+ * the next event, or at the latest after [RECHECK_MILLIS]. Never "never": a missing wake-up means
+ * the app sleeps until the user opens it.
+ */
+fun nextWakeAt(events: List<CalendarEvent>, now: Long): Long {
     val current = selectCurrentEvent(events, now)
     val nextStart = events
         .filter { !it.allDay && it.end > it.begin && it.begin > now && it.begin <= now + LOOKAHEAD_MILLIS }
         .minOfOrNull { it.begin }
-    if (current == null) return nextStart
+    val recheck = now + RECHECK_MILLIS
+
+    if (current == null) return minOf(nextStart ?: recheck, recheck)
 
     val nextUpdate = minOf(now + updateIntervalMillis(current.begin, current.end), current.end)
     // A longer event may start before our next update and take over.

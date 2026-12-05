@@ -50,7 +50,7 @@ class ProgressUpdater(
         if (shown != null) display.show(shown, settings.display) else display.clear()
 
         val nextWake = nextWakeAt(events, now)
-        if (nextWake != null) scheduler.scheduleAt(nextWake) else scheduler.cancel()
+        scheduler.scheduleAt(nextWake)
         return UpdateResult(shown, nextWake)
     }
 
