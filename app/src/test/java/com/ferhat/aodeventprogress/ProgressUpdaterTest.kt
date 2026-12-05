@@ -153,4 +153,30 @@ class ProgressUpdaterTest {
         updater(at(9), CalendarEvent(1, "", at(8), at(11))).update()
         assertEquals("Untitled", display.shown.single().first.title)
     }
+
+    /**
+     * Regression: an event ended, the next one started more than a day later, and the app never
+     * woke up for it. Follows every scheduled wake-up with a fake clock, like the alarms would.
+     */
+    @Test
+    fun nextEventMoreThanADayLater_isStillPickedUpWithoutHelp() {
+        store.autoEnabled = true
+        val friday = CalendarEvent(1, "Friday shift", at(8), at(17))
+        val saturdayEvening = CalendarEvent(2, "Saturday shift", at(18) + LOOKAHEAD_MILLIS, at(22) + LOOKAHEAD_MILLIS)
+
+        var now = at(16, 58)
+        repeat(200) {
+            display.shown.clear()
+            updater(now, friday, saturdayEvening).update()
+            if (display.shown.any { it.first.title == "Saturday shift" }) {
+                assertEquals("shown as soon as it starts", saturdayEvening.begin, now)
+                return
+            }
+            val next = scheduler.scheduled.lastOrNull()
+            assertTrue("no wake-up scheduled at $now, the app would sleep forever", next != null && next > now)
+            scheduler.scheduled.clear()
+            now = next!!
+        }
+        throw AssertionError("Saturday shift never shown")
+    }
 }
