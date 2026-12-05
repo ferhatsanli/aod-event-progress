@@ -1,3 +1,48 @@
 <resources>
     <string name="app_name">AOD Event Progress</string>
+
+    <!-- Notification -->
+    <string name="channel_name">Event progress</string>
+    <string name="channel_description">Shows the progress of the current calendar event</string>
+    <!-- Quoted so aapt keeps the three spaces. -->
+    <string name="notification_text">"%1$s   %2$d%%"</string>
+    <string name="notification_short_percent">%1$d%%</string>
+
+    <!-- Test screen -->
+    <string name="test_title">AOD Event Progress</string>
+    <string name="test_event_title">Test shift</string>
+    <string name="test_event_time_range">08:00 → 11:00</string>
+    <string name="status_notifications">Notifications enabled: %1$s</string>
+    <string name="status_live_updates">Live Updates allowed: %1$s</string>
+    <string name="status_last_post">Last post promoted: %1$s</string>
+    <string name="status_yes">yes</string>
+    <string name="status_no">no</string>
+    <string name="status_not_posted">not posted yet</string>
+    <string name="open_live_update_settings">Open Live Updates settings</string>
+    <string name="calendar_heading">Calendar</string>
+    <string name="status_calendar">Calendar access: %1$s</string>
+    <string name="allow_calendar_access">Allow calendar access</string>
+    <string name="auto_switch">Show the current event automatically</string>
+    <string name="current_event">Now: %1$s, %2$d%%</string>
+    <string name="no_current_event">No event right now</string>
+    <string name="untitled_event">Untitled event</string>
+    <string name="preview_heading">Preview (style test)</string>
+    <string name="progress_label">Progress: %1$d%%</string>
+    <string name="theme_heading">Theme (empty part)</string>
+    <string name="theme_gray">Dark gray</string>
+    <string name="theme_black">Pure black</string>
+    <string name="mode_heading">Display mode</string>
+    <string name="mode_detailed">Title, time and percentage</string>
+    <string name="mode_bar_only">Bar only</string>
+    <string name="samsung_heading">Samsung Now Bar</string>
+    <string name="samsung_off">Off (Android Live Update only)</string>
+    <string name="samsung_text_bar">Text bar</string>
+    <string name="samsung_custom_view">Custom view</string>
+    <string name="thickness_heading">Bar thickness</string>
+    <string name="thickness_thin">Thin</string>
+    <string name="thickness_medium">Medium</string>
+    <string name="thickness_thick">Thick</string>
+    <string name="post_update">Post / update</string>
+    <string name="remove">Remove</string>
+    <string name="lock_hint">Lock the phone after posting and check the Now Bar on the AOD.</string>
 </resources>
